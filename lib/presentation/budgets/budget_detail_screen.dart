@@ -1,6 +1,6 @@
 import 'dart:io';
+import 'dart:typed_data';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
@@ -73,11 +73,11 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen> {
       final bytes = await _generatePdf(budget, settings);
       if (bytes == null) return;
       final fileName = _filename(budget);
-      final xFile = kIsWeb
-          ? XFile.fromData(bytes, name: fileName, mimeType: 'application/pdf')
-          : await _writePdfTemp(bytes, fileName);
+      final dir = await getTemporaryDirectory();
+      final filePath = p.join(dir.path, fileName);
+      final file = await File(filePath).writeAsBytes(bytes);
       await Share.shareXFiles(
-        [xFile],
+        [XFile(file.path, mimeType: 'application/pdf', name: fileName)],
         text: 'Presupuesto ${budget.formattedNumber}',
         subject: 'Presupuesto ${budget.formattedNumber}',
       );
@@ -87,13 +87,6 @@ class _BudgetDetailScreenState extends ConsumerState<BudgetDetailScreen> {
     } finally {
       if (mounted) setState(() => _busy = false);
     }
-  }
-
-  Future<XFile> _writePdfTemp(Uint8List bytes, String fileName) async {
-    final dir = await getTemporaryDirectory();
-    final filePath = p.join(dir.path, fileName);
-    final file = await File(filePath).writeAsBytes(bytes);
-    return XFile(file.path, mimeType: 'application/pdf', name: fileName);
   }
 
   String _filename(Budget budget) {

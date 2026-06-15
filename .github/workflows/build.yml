@@ -1,4 +1,4 @@
-name: Build and release
+name: Build APK
 
 on:
   workflow_dispatch:
@@ -17,13 +17,19 @@ concurrency:
 
 jobs:
   build:
-    name: Build artifacts
+    name: Build APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
 
       - name: Setup Flutter
         uses: subosito/flutter-action@v2
@@ -52,20 +58,12 @@ jobs:
       - name: Build APK (release)
         run: flutter build apk --release
 
-      - name: Build web
-        run: flutter build web --release
-
       - name: Rename APK
         id: rename
         run: |
           SHORT_SHA=$(echo "${{ github.sha }}" | cut -c1-7)
           mv build/app/outputs/flutter-apk/app-release.apk \
              build/app/outputs/flutter-apk/presupuestario-${SHORT_SHA}.apk
-
-      - name: Zip web build
-        run: |
-          cd build
-          zip -r web.zip web/
 
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
@@ -74,20 +72,11 @@ jobs:
           path: build/app/outputs/flutter-apk/presupuestario-*.apk
           if-no-files-found: error
 
-      - name: Upload web artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: presupuestario-web
-          path: build/web.zip
-          if-no-files-found: error
-
       - name: Create release on tag
         if: startsWith(github.ref, 'refs/tags/v')
         uses: softprops/action-gh-release@v2
         with:
-          files: |
-            build/app/outputs/flutter-apk/presupuestario-*.apk
-            build/web.zip
+          files: build/app/outputs/flutter-apk/presupuestario-*.apk
           generate_release_notes: true
           draft: false
           prerelease: false

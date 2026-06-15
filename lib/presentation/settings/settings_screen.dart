@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:path/path.dart' as p;
@@ -118,15 +117,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final result = await service.exportToFile(bundle);
       final fileName = p.basename(result.path);
       if (!mounted) return;
-      final xFile = kIsWeb
-          ? XFile.fromData(
-              await File(result.path).readAsBytes(),
-              name: fileName,
-              mimeType: 'application/json',
-            )
-          : XFile(result.path, mimeType: 'application/json', name: fileName);
       await Share.shareXFiles(
-        [xFile],
+        [XFile(result.path, mimeType: 'application/json', name: fileName)],
         text: 'Respaldo de Presupuestario',
         subject: 'Respaldo Presupuestario',
       );
