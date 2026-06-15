@@ -17,8 +17,21 @@ subprojects {
 }
 subprojects {
     project.evaluationDependsOn(":app")
-}
 
-tasks.register<Delete>("clean") {
-    delete(rootProject.layout.buildDirectory)
+    // Los plugins de Flutter (file_picker, share_plus, sqlite3_flutter_libs, etc.)
+    // a veces fijan su propio compileSdk antiguo. Las dependencias entre plugins
+    // (flutter_plugin_android_lifecycle, jni) requieren compilar contra API 36.
+    // Forzamos compileSdk=36 en todos los subproyectos android para que coincida.
+    afterEvaluate {
+        plugins.withId("com.android.library") {
+            extensions.configure<com.android.build.gradle.LibraryExtension>("android") {
+                compileSdk = 36
+            }
+        }
+        plugins.withId("com.android.application") {
+            extensions.configure<com.android.build.gradle.AppExtension>("android") {
+                compileSdk = 36
+            }
+        }
+    }
 }
